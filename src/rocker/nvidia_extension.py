@@ -77,13 +77,26 @@ class X11(RockerExtension):
   -v /etc/localtime:/etc/localtime:ro " % locals()
 
     def precondition_environment(self, cliargs):
-        self._xauth = tempfile.NamedTemporaryFile(prefix='.docker', suffix='.xauth', delete=not cliargs.get('nocleanup'))
-        xauth = self._xauth.name
+        # Use persistent xauth file in ~/.xauth directory instead of /tmp
+        home_dir = os.path.expanduser('~')
+        xauth_dir = os.path.join(home_dir, '.xauth')
+        xauth = os.path.join(xauth_dir, 'rocker.xauth')
+        
+        # Create .xauth directory if it doesn't exist
+        os.makedirs(xauth_dir, exist_ok=True)
+        
+        # Create a mock object to maintain compatibility with get_docker_args
+        class PersistentXAuth:
+            def __init__(self, path):
+                self.name = path
+        self._xauth = PersistentXAuth(xauth)
+        
         display = os.getenv('DISPLAY')
         # Make sure processes in the container can connect to the x server
         # Necessary so gazebo can create a context for OpenGL rendering (even headless)
         if not os.path.exists(xauth): #if [ ! -f $XAUTH ]
             Path(xauth).touch()
+            os.chmod(xauth, 0o600)
             # print("touched %s" % xauth)
         cmd = 'xauth nlist %(display)s | sed -e \'s/^..../ffff/\' | xauth -f %(xauth)s nmerge -' % locals()
         # print("runnning %s" % cmd)

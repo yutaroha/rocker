@@ -114,7 +114,7 @@ class X11(RockerExtension):
             help="Enable x11")
 
 
-class X11NoLocaltime(X11):
+class X11NoTimezone(X11):
     """X11 forwarding without binding host's /etc/localtime.
 
     Inherits from X11 and only overrides ``get_docker_args`` to drop
@@ -126,11 +126,11 @@ class X11NoLocaltime(X11):
 
     @staticmethod
     def get_name():
-        return 'x11_no_localtime'
+        return 'x11_no_timezone'
 
     def __init__(self):
         super().__init__()
-        self.name = X11NoLocaltime.get_name()
+        self.name = X11NoTimezone.get_name()
 
     def get_docker_args(self, cliargs):
         assert self._xauth, 'xauth not initialized, get_docker_args must be called after precodition_environment'
@@ -142,10 +142,10 @@ class X11NoLocaltime(X11):
 
     @staticmethod
     def register_arguments(parser, defaults):
-        parser.add_argument(name_to_argument(X11NoLocaltime.get_name()),
+        parser.add_argument(name_to_argument(X11NoTimezone.get_name()),
             action='store_true',
-            default=defaults.get(X11NoLocaltime.get_name(), None),
-            help="Enable x11 without mounting host's /etc/localtime")
+            default=defaults.get(X11NoTimezone.get_name(), None),
+            help="Enable x11 without inheriting host's timezone")
 
 
 class Nvidia(RockerExtension):

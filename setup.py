@@ -71,6 +71,7 @@ kwargs = {
             'user = rocker.extensions:User',
             'volume = rocker.volume_extension:Volume',
             'x11 = rocker.nvidia_extension:X11',
+            'x11_fsi = rocker.nvidia_extension:X11Fsi',
         ]
     },
     'author': 'Tully Foote',

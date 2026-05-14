@@ -114,6 +114,40 @@ class X11(RockerExtension):
             help="Enable x11")
 
 
+class X11Fsi(X11):
+    """X11 forwarding without binding host's /etc/localtime.
+
+    Inherits from X11 and only overrides ``get_docker_args`` to drop
+    the ``-v /etc/localtime:/etc/localtime:ro`` mount, so the container
+    keeps its own timezone (default UTC for most ROS images) and
+    libc/tzlocal/APScheduler see a clean IANA zoneinfo tree.
+    The xauth setup in ``precondition_environment`` is reused as-is.
+    """
+
+    @staticmethod
+    def get_name():
+        return 'x11_fsi'
+
+    def __init__(self):
+        super().__init__()
+        self.name = X11Fsi.get_name()
+
+    def get_docker_args(self, cliargs):
+        assert self._xauth, 'xauth not initialized, get_docker_args must be called after precodition_environment'
+        xauth = self._xauth.name
+        return "  -e DISPLAY -e TERM \
+  -e QT_X11_NO_MITSHM=1 \
+  -e XAUTHORITY=%(xauth)s -v %(xauth)s:%(xauth)s \
+  -v /tmp/.X11-unix:/tmp/.X11-unix " % locals()
+
+    @staticmethod
+    def register_arguments(parser, defaults):
+        parser.add_argument(name_to_argument(X11Fsi.get_name()),
+            action='store_true',
+            default=defaults.get(X11Fsi.get_name(), None),
+            help="Enable x11 without mounting host's /etc/localtime")
+
+
 class Nvidia(RockerExtension):
     @staticmethod
     def get_name():
